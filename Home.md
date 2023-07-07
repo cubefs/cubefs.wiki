@@ -1,3 +1,3 @@
 What is CubeFS? 
 
-CubeFS is an open-source cloud+AI-native unstructured data infra. And it can be used as the datacenter filesystem, object store, and personal cloud storage service.  
+CubeFS is an open-source cloud+AI-native unstructured data platform. And it can be used for the datacenter internal storage infra, object store, personal cloud storage service, and the emerging AI 2.0 applications. 
