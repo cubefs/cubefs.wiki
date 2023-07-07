@@ -4,5 +4,8 @@
 
 1. vector embeddings index for file chunks
 
+* The new components: 
 
-* ChatCube - chat with your files in CubeFS
+1. searchnode
+
+1. chatcube - chat with your files in CubeFS
