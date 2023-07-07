@@ -1,4 +1,4 @@
-* keyword and semantic search of the files within a volume
+* keyword and semantic search of the files (multiple types such as txt/jpg/pdf/log/..) within a volume
 
 1. full-text index for file names and text content
 
