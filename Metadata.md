@@ -1,4 +1,4 @@
-the metadata subsystem
+the metadata subsystem redefined - InodeDB
 
 1, from totally in-memory to ram + disk
 
