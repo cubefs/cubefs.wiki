@@ -1,10 +1,10 @@
 the metadata subsystem redefined -- InodeDB
 
 1, from totally in-memory to ram + disk
+
 2，file/object attributes and tags
-3, embeddings of file content stored in inodes
 
-
+3, embeddings of file content stored in inodes for vector search
 
 
 Concepts of InodeDB
