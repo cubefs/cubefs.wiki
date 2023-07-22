@@ -15,7 +15,7 @@ Concepts of InodeDB
 * indexing and search, scalar + vector
 * inodes are partitioned by the ino range, one billion per range, and the partitions are replicated via multiraft.
 
-InodeDB is a specialized distributed database enhanced with semantic search, used as the metadata subsystem of a cloud data lake, object store, or distributed filesystem. Morever, InodeDB can be used as a standalone system. 
+InodeDB is a specialized distributed database enhanced with semantic search, used as the metadata subsystem of CubeFS, a cloud data lake, object store, or distributed filesystem. Note InodeDB is not a general-purpose key-value or relational database. 
 
 
 Core data structures:
