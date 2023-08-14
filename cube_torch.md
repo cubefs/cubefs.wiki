@@ -16,7 +16,7 @@
 
 
 ## 1.现有pytorch的训练文件读取流程:
-![](images/pytorch1.png)
+![](https://github.com/cubefs/cubefs/assets/47099843/044eac28-e841-4595-b659-8c55196e1f27)
 
 文件读取的延迟会影响深度学习框架训练模型的速度。磁盘读取小文件存在较高的延迟,这会降低训练速度。相比之下,将文件提前读取到内存中可以有效减少读取延迟,从而提升训练速度。
 
@@ -34,7 +34,7 @@
 
 ## 2.引入cube_torch 加速包改造后的pytorch的训练文件读取流程
 
-![](images/cube_torch_1.png)
+![](https://github.com/cubefs/cubefs/assets/47099843/940214d6-edc2-4c45-a7fe-e02440261b99)
 
 如上图所示: 
 *  cubeMultiProcessDataLoader类将把整个训练集的文件列表均匀分发给所有dataloader worker进程。
@@ -42,7 +42,7 @@
 *  dataloader worker直接从/dev/shm 下读取训练文件。 如果读不到则读取cubefs的数据
 
 那么/dev/shm 下的数据是从哪儿来的呢？
-![](images/cube_torch2.png)
+![](https://github.com/cubefs/cubefs/assets/47099843/950d855b-4896-4a28-8321-def67829d8e9)
 
 如上图所示：
 * cubeMultiProcessDataLoader 在启动的时候会 启动一个进程池preloadworkers
