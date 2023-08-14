@@ -63,10 +63,10 @@ import cube_torch
 预期9月份发布cube_torch 软件加速包
 
 # cube_torch使用方式
-1. 用户pip3 install cube_torch 
-2. 在训练代码的开始处， 加入： import cube_torch
-3. 在训练代码的开始处，加入：os.environ["CubeFS_ROOT_DIR"] = "/home/guowl/testdata"  环境变量
-4. 判断cube_torch 是否成功引入，查看日志是否有:cube_torch success import 的字样
+1. 安装`cube_torch`: 通过pip3安装库`cube_torch`到开发环境。(`pip3 install cube_torch`)
+2. 引入`cube_torch`: 在训练代码的开始处， 加入： `import cube_torch`
+3. 在训练代码的开始处，加入：`os.environ["CubeFS_ROOT_DIR"] = "/home/guowl/testdata"`  环境变量
+4. 判断`cube_torch` 是否成功引入，查看日志是否有:*cube_torch success import* 的字样
 
 # cube_torch 在imagenet的模型加速效果如下：
 
