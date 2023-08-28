@@ -10,9 +10,6 @@
 *  简单易用: 用户不需要改变自己的训练代码，仅需要加入`import cube_torch`的字样，并设置几个环境变量即可进行加速。
 *  适用范围广: 适用于所有的pytorch的训练模型。 
 
-```python
-import cube_torch
-```
 
 # cube_torch加速原理：
 当pytorch训练框架需要从分布式文件存储读取文件时,通过修改pytorch的文件读取流程,会提前30秒将要读取的文件列表下载到内存中。当pytorch真正需要读取文件时,直接从内存中读取文件,而不是从磁盘中读取,从而减少磁盘延迟,实现对训练模型更快的迭代速度。
@@ -54,25 +51,25 @@ import cube_torch
 
 # cube_torch使用方式
 ## 安装whl包:
-```
+```python
 pip3 uninstall -y cube_torch
 pip3 install cube_torch-0.2-py3-none-any.whl
 ```
 
 ## 训练代码修改
-```
+```python
 import cube_torch
 os.environ['localIP'] = '172.34.23.22'
 os.environ["CubeFS_ROOT_DIR"] = "/mnt/cfs/chubaofs_tech_data-test"
 ```
 ### cube_torch目前支持的pytorch dataset:
-```
+```python
 torchvision.datasets.ImageFolder、torchvision.datasets.DatasetFolder、torchvision.datasets.VOCDetection、torchvision.datasets.CocoDetection
 以上4种pytorch官方的dataset类型，cube_torch已支持自动加速
 ```
 
 ### 如果您是自定义dataset集，需要如以下方式新增函数train_data_list：
-```
+```python
 class ClipDataset(Dataset):
     def __init__(self, image_file_names: List[str], title_file_names: List[str], max_length=50, image_transform=std_transform):
         self.image_file_names= image_file_names
