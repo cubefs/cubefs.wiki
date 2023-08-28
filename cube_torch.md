@@ -53,10 +53,46 @@ import cube_torch
 预期9月份发布cube_torch 软件加速包
 
 # cube_torch使用方式
-1. 安装`cube_torch`: 通过pip3安装库`cube_torch`到开发环境。(`pip3 install cube_torch`)
-2. 引入`cube_torch`: 在训练代码的开始处， 加入： `import cube_torch`
-3. 在训练代码的开始处，加入：`os.environ["CubeFS_ROOT_DIR"] = "/home/guowl/testdata"`  环境变量
-4. 判断`cube_torch` 是否成功引入，查看日志是否有:*cube_torch success import* 的字样
+## 安装whl包:
+```
+pip3 uninstall -y cube_torch
+pip3 install http://storage.jd.local/dpgimage/cube_torch/cube_torch-0.2-py3-none-any.whl
+```
+
+## 训练代码修改
+```
+import cube_torch
+os.environ['localIP'] = '172.34.23.22'
+os.environ["CubeFS_ROOT_DIR"] = "/mnt/cfs/chubaofs_tech_data-test"
+```
+
+### 如果是自定义dataset集，需要如以下方式新增函数train_data_list：
+```
+class VLPDataset(Dataset):
+    def __init__(self, image_metas: List[str], title_metas: List[str], max_length=50, image_transform=std_transform,
+                 masking_func=None, attrs: List[str] = [], tokenizer=None):
+        self.image_metas = image_metas
+        with ProcessPool() as p:
+            img_file_list = p.map(read_img_meta, self.image_metas)
+        self.img_list = reduce(concat_list, img_file_list)
+        with ProcessPool() as p:
+            title_file_list = p.map(read_img_meta, title_metas)
+        self.title_list = reduce(concat_list, title_file_list)
+        super().__init__()
+        self.max_length = max_length
+        self.transform = image_transform
+        self.masking_func = masking_func
+
+    def train_data_list(self):
+        return [self.img_list, self.title_list]
+    ##新增train_data_list函数，表示需要告诉chubaofs 所需要关注的训练集文件名列表。
+    #注意，该函数可以返回多个，如上：返回训练图片文件列表、该图片对应的标题文件列表
+    #self.img_list可能是：[/mnt/cfs/jpg/1.jpg,/mnt/cfs/jpg/2.jpg,/mnt/cfs/jpg/3.jpg,/mnt/cfs/jpg/4.jpg]
+    #self.title_list可能是[/mnt/cfs/title/1.title,/mnt/cfs/title/2.title,/mnt/cfs/title/3.title,/mnt/cfs/title/4.title]
+    #注意img_list 里面的文件名和title_list里面的文件名，必须一一对应。
+```
+
+
 
 # cube_torch 在imagenet的模型加速效果如下：
 
