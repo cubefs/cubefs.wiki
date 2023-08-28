@@ -65,8 +65,13 @@ import cube_torch
 os.environ['localIP'] = '172.34.23.22'
 os.environ["CubeFS_ROOT_DIR"] = "/mnt/cfs/chubaofs_tech_data-test"
 ```
+### cube_torch目前支持的pytorch dataset:
+```
+torchvision.datasets.ImageFolder、torchvision.datasets.DatasetFolder、torchvision.datasets.VOCDetection、torchvision.datasets.CocoDetection
+以上4种pytorch官方的dataset类型，cube_torch已支持自动加速
+```
 
-### 如果是自定义dataset集，需要如以下方式新增函数train_data_list：
+### 如果您是自定义dataset集，需要如以下方式新增函数train_data_list：
 ```
 class ClipDataset(Dataset):
     def __init__(self, image_file_names: List[str], title_file_names: List[str], max_length=50, image_transform=std_transform):
