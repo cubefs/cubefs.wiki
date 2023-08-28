@@ -43,19 +43,9 @@ import cube_torch
 ![](https://github.com/cubefs/cubefs/assets/47099843/e86bf22a-2038-44ef-a7fe-946b7002b341)
 
 如上图所示: 
-*  cubeMultiProcessDataLoader类将把整个训练集的文件列表均匀分发给所有dataloader worker进程。
-*  dataloader worker将需要训练的文件名按照batch取出来，放入一个共享的待训练文件队列中train_index_queue,如果该队列已满,则dataloader worker会被阻塞等待。
-*  dataloader worker直接从/dev/shm 下读取训练文件。 如果读不到则读取cubefs的数据
-
-那么/dev/shm 下的数据是从哪儿来的呢？
-![](https://github.com/cubefs/cubefs/assets/47099843/950d855b-4896-4a28-8321-def67829d8e9)
-
-如上图所示：
-* cubeMultiProcessDataLoader 在启动的时候会 启动一个进程池preloadworkers
-* preloadworkers 会消费 待训练文件队列train_index_queue，从cubeFS上读取文件内容，并拷贝到/dev/shm
-* /dev/shm下的文件，会自动清理已经访问过的文件。
-
-
+*  cubeDataLoader会启动4个异步worker，该worker只是将预读的数据发送到cubefs client
+*  cubefs client接收到指令会，会将该文件读取到linux pagecache
+*  dataLoader worker将会自动从linux pagecache读取本次要读取的数据。
 
 
 
