@@ -20,7 +20,7 @@ import cube_torch
 
 
 ## 1.现有pytorch的训练文件读取流程:
-![](https://github.com/cubefs/cubefs/assets/47099843/044eac28-e841-4595-b659-8c55196e1f27)
+![](https://github.com/cubefs/cubefs/assets/47099843/2c27d688-ec26-4996-b6f7-963643e60ed4)
 
 文件读取的延迟会影响深度学习框架训练模型的速度。磁盘读取小文件存在较高的延迟,这会降低训练速度。相比之下,将文件提前读取到内存中可以有效减少读取延迟,从而提升训练速度。
 
