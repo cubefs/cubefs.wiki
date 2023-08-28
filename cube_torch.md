@@ -40,7 +40,7 @@ import cube_torch
 
 ## 2.引入cube_torch 加速包改造后的pytorch的训练文件读取流程
 
-![](https://github.com/cubefs/cubefs/assets/47099843/940214d6-edc2-4c45-a7fe-e02440261b99)
+![](https://github.com/cubefs/cubefs/assets/47099843/e86bf22a-2038-44ef-a7fe-946b7002b341)
 
 如上图所示: 
 *  cubeMultiProcessDataLoader类将把整个训练集的文件列表均匀分发给所有dataloader worker进程。
