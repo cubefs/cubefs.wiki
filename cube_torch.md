@@ -56,7 +56,7 @@ import cube_torch
 ## 安装whl包:
 ```
 pip3 uninstall -y cube_torch
-pip3 install http://storage.jd.local/dpgimage/cube_torch/cube_torch-0.2-py3-none-any.whl
+pip3 install cube_torch-0.2-py3-none-any.whl
 ```
 
 ## 训练代码修改
@@ -68,17 +68,15 @@ os.environ["CubeFS_ROOT_DIR"] = "/mnt/cfs/chubaofs_tech_data-test"
 
 ### 如果是自定义dataset集，需要如以下方式新增函数train_data_list：
 ```
-class VLPDataset(Dataset):
-    def __init__(self, image_metas: List[str], title_metas: List[str], max_length=50, image_transform=std_transform,
-                 masking_func=None, attrs: List[str] = [], tokenizer=None):
-        self.image_metas = image_metas
+class ClipDataset(Dataset):
+    def __init__(self, image_file_names: List[str], title_file_names: List[str], max_length=50, image_transform=std_transform):
+        self.image_file_names= image_file_names
         with ProcessPool() as p:
-            img_file_list = p.map(read_img_meta, self.image_metas)
+            img_file_list = p.map(read_img_meta, self.image_file_names)
         self.img_list = reduce(concat_list, img_file_list)
         with ProcessPool() as p:
-            title_file_list = p.map(read_img_meta, title_metas)
-        self.title_list = reduce(concat_list, title_file_list)
-        super().__init__()
+            title_file_list = p.map(read_img_meta, title_file_names)
+        self.title_file_names= reduce(concat_list, title_file_list)
         self.max_length = max_length
         self.transform = image_transform
         self.masking_func = masking_func
