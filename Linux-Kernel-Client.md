@@ -5,7 +5,7 @@ Build an in-kernel Cubefs client, and push it to the Linux kernel
 **CubeFS kernel client** 是以 linux 内核驱动方式部署的分布式文件系统客户端，它的目标是为使用 CubeFS 的用户提供与使用本地文件系统相似的体验。
 客户端同时支持 POSIX 文件接口和 Nvidia GPUDirect Storage (GDS) 的 cuFile 文件接口，可用于传统文件存储、容器平台和支持 GDS 的机器学习应用等场景。
 
-
+![架构图](https://ocs-cn-south1.heytapcs.com/meet-android/cfs-linux-kernel-client-arch.png)
 
 ## 缓存模型
 客户端使用 Linux 内核 PageCache 缓存文件数据。当触发内核的 page 回写机制时，缓存数据写入后端集群。
