@@ -21,6 +21,8 @@ CubeFS将供混合云存储能力，包括：
 
 目前正在测试中，预计2024年下半年发布。
 
+开发分支：[https://github.com/cubefs/cubefs/tree/develop-v3.5.0-hybridcloud-lifecycle](https://github.com/cubefs/cubefs/tree/develop-v3.5.0-hybridcloud-lifecycle)
+
 ### 第二期（TODO）
 
 主要特性：
