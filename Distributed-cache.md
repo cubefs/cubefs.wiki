@@ -457,25 +457,3 @@ Volume configuration changes:
   remoteCacheReadTimeoutSec  : 0
 ```
 
-## 使用示例
-```go
-./cfs-cli flashnode set 192.168.0.72:17510 true
-./cfs-cli flashnode set 192.168.0.71:17510 true
-./cfs-cli flashnode set 192.168.0.73:17510 true
-
-./cfs-cli flashgroup create --slots  // 得到随机的slotid范围，到max-uint64，32个slot
-（or    指定slot id 创建  ./cfs-cli flashgroup create --slots=1,2,3,400,450,500,6,7 ） // 例如得到groupid 17，建议初创、扩容用随机形式，热点处理用指定slot
-
-./cfs-cli flashgroup set 17 true
-./cfs-cli flashgroup nodeAdd 17 --zone-name=docker --addr="192.168.0.71:17510"
-./cfs-cli flashgroup nodeAdd 17 --zone-name=docker --addr="192.168.0.72:17510"
-./cfs-cli volume update ltptest --remoteCacheEnable=true // 正式启用
-
-注意：
-删除重新加入需要重启，不能直接flashgroup nodeAdd
-./cfs-cli flashnode remove 192.168.0.72:17510
-./cfs-cli flashgroup nodeRemove 17 --addr="192.168.0.72:17510"  
-restart 重新注册新的flashnode id
-./cfs-cli flashnode set 192.168.0.72:17510 true
-./cfs-cli flashgroup nodeAdd 18 --zone-name=docker --addr="192.168.0.72:17510"
-```
