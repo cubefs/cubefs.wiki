@@ -264,7 +264,7 @@ FlashNode下线有两种途径：管理员手动下线，Master自动下线。
 ### 视图拉取
 
 客户端拉取FGroup试图信息时，master控制具体返回哪些FGroup，可以返回集群内所有的FGroup，也可以返回部分FGroup(比如后期可能要考虑资源隔离，一些FGroup只属于部分volume)
-# 二级缓存加速设计实现
+# 运维相关
 ## 缓存对象
 * 缓存以某个Volume中一个文件的1M为独立缓存对象，即Block
 * 各Block完全独立，在FlashNode目录中以${volume}/${inode}#${offset}#${version}方式存储
@@ -453,4 +453,26 @@ docker          3             192.168.0.72:17510      Yes         Yes         17
 * Remove 删除flashnode （CLI）
 ```go
 ./cfs-cli flashnode remove 192.168.0.72:17510
+```
+## 使用示例
+```go
+./cfs-cli flashnode set 192.168.0.72:17510 true
+./cfs-cli flashnode set 192.168.0.71:17510 true
+./cfs-cli flashnode set 192.168.0.73:17510 true
+
+./cfs-cli flashgroup create --slots  // 得到随机的slotid范围，到max-uint64，32个slot
+（or指定slot id 创建  ./cfs-cli flashgroup create --slots=1,2,3,400,450,500,6,7 ） // 例如得到groupid 17，建议初创、扩容用随机形式，热点处理用指定slot
+
+./cfs-cli flashgroup set 17 true
+./cfs-cli flashgroup nodeAdd 17 --zone-name=docker --addr="192.168.0.71:17510"
+./cfs-cli flashgroup nodeAdd 17 --zone-name=docker --addr="192.168.0.72:17510"
+./cfs-cli volume update ltptest --remoteCacheEnable=true // 正式启用
+
+注意：
+删除重新加入需要重启，不能直接flashgroup nodeAdd
+./cfs-cli flashnode remove 192.168.0.72:17510
+./cfs-cli flashgroup nodeRemove 17 --addr="192.168.0.72:17510"  
+restart 重新注册新的flashnode id
+./cfs-cli flashnode set 192.168.0.72:17510 true
+./cfs-cli flashgroup nodeAdd 18 --zone-name=docker --addr="192.168.0.72:17510"
 ```
