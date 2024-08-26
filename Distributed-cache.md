@@ -327,7 +327,18 @@ flashnode 启动时会自动注册到master
 }
 ```
 ### Master相关操作
-FlashGroup：
+**卷启用缓存**
+```go
+./cfs-cli volume update ltptest --remoteCacheEnable=true 
+Volume configuration changes:
+ ……
+  remoteCacheEnable          : false -> true
+  remoteCachePath            : 
+  remoteCacheAutoPrepare     : false
+  remoteCacheTTL             : 0
+  remoteCacheReadTimeoutSec  : 0
+```
+**FlashGroup**
 * Create 创建一个group（CLI）
 ```go
 ./cfs-cli flashgroup create
@@ -388,7 +399,7 @@ num:5 slot:5 fg:17 percent:0.00000%
 num:6 slot:6 fg:17 percent:0.00000%
 num:7 slot:7 fg:17 percent:100.00000%
 ```
-FlashNode：
+**FlashNode**
 * Set 设置flashnode enable or not （CLI）
 ```go
 ./cfs-cli flashnode set 192.168.0.72:17510 true
@@ -443,17 +454,3 @@ docker          3             192.168.0.72:17510      Yes         Yes         17
 ```go
 ./cfs-cli flashnode remove 192.168.0.72:17510
 ```
-
-### SDK
-**卷启用缓存**
-```go
-./cfs-cli volume update ltptest --remoteCacheEnable=true 
-Volume configuration changes:
- ……
-  remoteCacheEnable          : false -> true
-  remoteCachePath            : 
-  remoteCacheAutoPrepare     : false
-  remoteCacheTTL             : 0
-  remoteCacheReadTimeoutSec  : 0
-```
-
