@@ -2,7 +2,8 @@
 
 ## 整体设计
 
-![架构示意图](https://github.com/cubefs/cubefs/blob/flash_cache/docs/source/pic/flash_cache_arch.png)
+### 架构示意图
+![image](https://github.com/user-attachments/assets/cafc2764-669e-4884-a5a2-bc5df1256bcc)
 
 架构图展示了几个模块之间在缓存方案设计的关键链路上的关系。其中红色标识的模块为方案涉及需要进行调整改造的模块。
 
