@@ -264,3 +264,225 @@ FlashNode下线有两种途径：管理员手动下线，Master自动下线。
 ### 视图拉取
 
 客户端拉取FGroup试图信息时，master控制具体返回哪些FGroup，可以返回集群内所有的FGroup，也可以返回部分FGroup(比如后期可能要考虑资源隔离，一些FGroup只属于部分volume)
+# 二级缓存加速设计实现
+## 架构图
+![image](https://github.com/user-attachments/assets/2255a023-a988-427d-af2d-6ebfcf99001a)
+## 缓存对象
+* 如图最上层，二级缓存以某个Volume中一个文件的1M为独立缓存对象，即Block
+* 各Block完全独立，在FlashNode目录中以${volume}/${inode}#${offset}#${version}（version在cubefs中还没用）方式存储
+## 逻辑概念
+**hashing ring**
+* 一个集群（一组Master）组成一个一致性hash环
+* hash环上的节点就是一个FlashGroup
+**slot**
+hash上的分组槽，实际上是crc32范围，用Block定位crc32（volume, inode, offset）
+* 一个slot中只有一个FlashGroup，但一个FlashGroup可以在多个slot中
+* slot不宜太少也不宜太多，需根据集群 flashnode 调整
+**zone**
+* 一个flashnode属于某个zone
+* 一个flashgroup可管理多个zone
+zone概念用于sdk的就近访问
+**flashgroup**
+* flashgroup由master持久化，由Cli 控制管理
+* 一个flashgroup管理一组flashnode(cachenode)，可以是任意个flashnode
+* 一个flashgroup中的每个flashnode可理解为缓存相同数据
+* 一个flashnode可以同时并存于多个flashgroup
+## 物理概念
+flashnode 即Block存储的实际节点；使用tmfs把部分内存挂载为文件系统。
+## 路由过程
+`func ComputeCacheBlockSlot(volume string, inode, fixedFileOffset uint64) uint32 {
+	volLen := len(volume)
+	buf := make([]byte, volLen+16)
+	copy(buf[:volLen], volume)
+	binary.BigEndian.PutUint64(buf[volLen:volLen+8], inode)
+	binary.BigEndian.PutUint64(buf[volLen+8:volLen+16], fixedFileOffset)
+	return fastcrc32.Checksum(buf)
+}`
+1. 文件以CACHE_BLOCK_SIZE   = 1 << 20对齐，赋值给字段FixedFileOffset
+2. inode和FixedFileOffset为输入，经过ComputeCacheBlockSlot计算得到slotid
+3. slotid在架构图中的hash环找到对应slot（真是创建的slot）范围，例如hash环中实际由1、200、1000、10000，slotid如果为250，落到200的slotid范围，200的slotid会对应到所属的flashgroup 
+4. flashgroup信息包括了flash node信息，根据就近原则，读取或者写入
+## 模块细则
+### FlashNode
+flashnode 启动时会自动注册到master
+`配置文件
+{
+  "role": "flashnode",
+  "listen": "17510",
+  "prof": "17511",
+  "consulAddr": "http://192.168.0.101:8500",
+  "exporterPort": 9500,
+  "logDir": "/cfs/log",
+  "logLevel": "debug",
+  "masterAddr": [
+    "192.168.0.11:17010",
+    "192.168.0.12:17010",
+    "192.168.0.13:17010"
+  ],
+  "zoneName": "docker",
+  "memTotal": 0,
+  "memPercent": 0.5,
+  "readRps": 512
+}`
+**接口**
+* Heartbeat 接master的心跳 （master）
+* CachePrepare 预加载block （SDK）
+* CacheRead 读缓存 （SDK）
+* stat  查看缓存状态（CLI）
+`root@8907f90540b4:/cfs/bin# ./cfs-cli flashnode httpStat 192.168.0.72:17510
+{
+  "NodeLimit": 512,
+  "VolLimit": null,
+  "CacheStatus": {
+    "max_alloc": 6031013068,
+    "has_alloc": 0,
+    "used": 6701125632,
+    "total": 6701125632,
+    "hit_rate": 1,
+    "evicts": 0,
+    "num": 0,
+    "capacity": 400000,
+    "keys": []
+  }
+}`
+* evictVol 剔除某卷缓存 （CLI）
+* evictAll 清理缓存
+### Master
+flashnode 和 flashgroup 都是通过raft持久化
+FlashNode：
+* Heartbeat   定时给flashnode发心跳 （FlashNode）
+* Add  flashnode 注册接口 （FlashNode）
+* Set 设置flashnode enable or not （CLI）
+`root@8907f90540b4:/cfs/bin# ./cfs-cli flashnode set 192.168.0.72:17510 true
+set flashnode:192.168.0.72:17510 enable:true success
+`
+* Remove 删除flashnode （CLI）
+* List 列举（CLI）
+`root@8a7166654ffd:/cfs/bin# ./cfs-cli flashnode list
+[FlashNodes]
+ZONE            ID            ADDRESS                 Active      Enable      FlashGroupID   ReportTime              HitRate     Evicts          Limit     
+docker          1             192.168.0.71:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       
+docker          2             192.168.0.73:17510      Yes         Yes 
+docker          3             192.168.0.72:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       `
+* Get 查看（CLI）
+`root@8a7166654ffd:/cfs/bin# ./cfs-cli flashnode info 192.168.0.71:17510
+[FlashNode]
+  ID                  : 1
+  ADDRESS             : 192.168.0.71:17510
+  VERSION             : 
+  ZONE                : docker
+  FlashGroupID        : 17
+  ReportTime          : 2024-01-23 17:19:10.337623434 +0800 CST
+  IsActive            : true
+  IsEnable            : true
+`
+FlashGroup：
+* Create 创建一个group，带slots（CLI）
+`./cfs-cli flashgroup create`
+* Set 设置group状态（CLI）
+`./cfs-cli flashgroup set 17 true //17 is the flash group id`
+* Remove 删除group （CLI）
+* AddFlashNode 在某个group中添加flashnode（CLI）
+`root@8a7166654ffd:/cfs/bin# ./cfs-cli flashgroup nodeAdd 17 --zone-name=docker --addr="192.168.0.71:17510"
+[FlashGroup]
+  ID                  : 17
+  Slots               : [1 2 3 4 5 6 7]
+  Status              : Inactive
+  FlashNodeCount      : 1
+`
+* RemoveFlashNode 删除flashnode（CLI）
+* Graph 展示（CLI）
+`
+root@8a7166654ffd:/cfs/bin# ./cfs-cli flashgroup graph
+[Flash Groups]
+SLOT          ID            STATUS                Count     Ref       Proportion                                        
+1             17            Active                3         7         .                                                 
+2             17            Active                3         7         .                                                 
+3             17            Active                3         7         .                                                 
+4             17            Active                3         7         .                                                 
+5             17            Active                3         7         .                                                 
+6             17            Active                3         7         .                                                 
+7             17            Active                3         7         ................................................. 
+[FlashNodes Busy]
+ZONE            ID            ADDRESS                 Active      Enable      FlashGroupID   ReportTime              HitRate     Evicts          Limit     
+docker          1             192.168.0.71:17510      Yes         Yes         17             2024-01-23 17:04:04     100.00%     0               512       
+docker          2             192.168.0.73:17510      Yes         Yes         17             2024-01-23 17:04:04     100.00%     0               512       
+docker          3             192.168.0.72:17510      Yes         Yes         17             2024-01-23 17:04:04     100.00%     0               512       
+[FlashNodes Idle]
+ZONE            ID            ADDRESS                 Active      Enable      FlashGroupID   ReportTime              HitRate     Evicts          Limit     
+`
+* List 列举（CLI）
+`root@8a7166654ffd:/cfs/bin# ./cfs-cli flashgroup list 
+[Flash Groups]
+ID        SLOTS                 STATUS                FlashNodeCount    
+17        7                     Active                3                 
+Slots:
+num:1 slot:1 fg:17 percent:0.00000%
+num:2 slot:2 fg:17 percent:0.00000%
+num:3 slot:3 fg:17 percent:0.00000%
+num:4 slot:4 fg:17 percent:0.00000%
+num:5 slot:5 fg:17 percent:0.00000%
+num:6 slot:6 fg:17 percent:0.00000%
+num:7 slot:7 fg:17 percent:100.00000%
+`
+### SDK
+**卷启用缓存**
+`root@88b9850be91a:/cfs/bin# ./cfs-cli volume update ltptest --remoteCacheEnable=true 
+Volume configuration changes:
+ ……
+  remoteCacheEnable          : false -> true
+  remoteCachePath            : 
+  remoteCacheAutoPrepare     : false
+  remoteCacheTTL             : 0
+  remoteCacheReadTimeoutSec  : 0
+`
+**slot的路由更新**
+所有fg的slot按slot值混合排序
+`func (rc *RemoteCache) updateFlashGroups() (err error) {
+……
+    for _, fg := range fgv.FlashGroups {
+……
+		sortedHosts := rc.ClassifyHostsByAvgDelay(fg.ID, fg.Hosts)
+
+		flashGroup := NewFlashGroup(fg, sortedHosts)
+		for _, slot := range fg.Slot {
+			slotItem := &SlotItem{
+				slot:       slot,
+				FlashGroup: flashGroup,
+			}
+			newFlashGroups.ReplaceOrInsert(slotItem)
+		}
+	}
+	rc.flashGroups = newFlashGroups
+`
+**zone、region划分**
+const (
+	SameZoneRank ZoneRankType = iota
+	SameRegionRank
+	CrossRegionRank
+	UnknownZoneRank
+)
+
+按zone region 分组探测flashnode状态
+	sameZoneTimeout   = 400 * time.Microsecond
+	SameRegionTimeout = 2 * time.Millisecond
+## 使用示例
+./cfs-cli flashnode set 192.168.0.72:17510 true
+./cfs-cli flashnode set 192.168.0.71:17510 true
+./cfs-cli flashnode set 192.168.0.73:17510 true
+
+./cfs-cli flashgroup create --slots  // 得到随机的slotid范围，到max-uint64，32个slot
+（or    指定slot id 创建  ./cfs-cli flashgroup create --slots=1,2,3,400,450,500,6,7 ） // 例如得到groupid 17，建议初创、扩容用随机形式，热点处理用指定slot
+
+./cfs-cli flashgroup set 17 true
+./cfs-cli flashgroup nodeAdd 17 --zone-name=docker --addr="192.168.0.71:17510"
+./cfs-cli flashgroup nodeAdd 17 --zone-name=docker --addr="192.168.0.72:17510"
+./cfs-cli volume update ltptest --remoteCacheEnable=true // 正式启用
+
+注意：
+删除重新加入需要重启，不能直接flashgroup nodeAdd
+./cfs-cli flashnode remove 192.168.0.72:17510
+./cfs-cli flashgroup nodeRemove 17 --addr="192.168.0.72:17510"  
+restart 重新注册新的flashnode id
+./cfs-cli flashnode set 192.168.0.72:17510 true
+./cfs-cli flashgroup nodeAdd 18 --zone-name=docker --addr="192.168.0.72:17510"
