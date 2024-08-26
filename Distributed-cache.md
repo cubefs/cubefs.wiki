@@ -372,6 +372,7 @@ ZONE            ID            ADDRESS                 Active      Enable      Fl
 docker          1             192.168.0.71:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       
 docker          2             192.168.0.73:17510      Yes         Yes 
 docker          3             192.168.0.72:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       ```
+
 * Get 查看（CLI）
 ```go
 root@8a7166654ffd:/cfs/bin# ./cfs-cli flashnode info 192.168.0.71:17510
