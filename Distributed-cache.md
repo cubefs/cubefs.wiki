@@ -326,63 +326,7 @@ flashnode 启动时会自动注册到master
   "readRps": 512
 }
 ```
-**接口**
-* Heartbeat 接master的心跳 （master）
-* CachePrepare 预加载block （SDK）
-* CacheRead 读缓存 （SDK）
-* stat  查看缓存状态（CLI）
-```go
-root@8907f90540b4:/cfs/bin# ./cfs-cli flashnode httpStat 192.168.0.72:17510
-{
-  "NodeLimit": 512,
-  "VolLimit": null,
-  "CacheStatus": {
-    "max_alloc": 6031013068,
-    "has_alloc": 0,
-    "used": 6701125632,
-    "total": 6701125632,
-    "hit_rate": 1,
-    "evicts": 0,
-    "num": 0,
-    "capacity": 400000,
-    "keys": []
-  }
-}
-```
-* evictVol 剔除某卷缓存 （CLI）
-* evictAll 清理缓存
-### Master
-flashnode 和 flashgroup 都是通过raft持久化
-FlashNode：
-* Heartbeat   定时给flashnode发心跳 （FlashNode）
-* Add  flashnode 注册接口 （FlashNode）
-* Set 设置flashnode enable or not （CLI）
-```go
-root@8907f90540b4:/cfs/bin# ./cfs-cli flashnode set 192.168.0.72:17510 true
-set flashnode:192.168.0.72:17510 enable:true success
-```
-* Remove 删除flashnode （CLI）
-* List 列举（CLI）
-```go
-root@8a7166654ffd:/cfs/bin# ./cfs-cli flashnode list
-[FlashNodes]
-ZONE            ID            ADDRESS                 Active      Enable      FlashGroupID   ReportTime              HitRate     Evicts          Limit     
-docker          1             192.168.0.71:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       
-docker          2             192.168.0.73:17510      Yes         Yes 
-docker          3             192.168.0.72:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       ```
-* Get 查看（CLI）
-```go
-root@8a7166654ffd:/cfs/bin# ./cfs-cli flashnode info 192.168.0.71:17510
-[FlashNode]
-  ID                  : 1
-  ADDRESS             : 192.168.0.71:17510
-  VERSION             : 
-  ZONE                : docker
-  FlashGroupID        : 17
-  ReportTime          : 2024-01-23 17:19:10.337623434 +0800 CST
-  IsActive            : true
-  IsEnable            : true
-```
+### Master相关操作
 FlashGroup：
 * Create 创建一个group（CLI）
 ```go
@@ -392,10 +336,9 @@ FlashGroup：
 ```go
 ./cfs-cli flashgroup set 17 true //17 is the flash group id
 ```
-* Remove 删除group （CLI）
 * AddFlashNode 在某个group中添加flashnode（CLI）
 ```go
-root@8a7166654ffd:/cfs/bin# ./cfs-cli flashgroup nodeAdd 17 --zone-name=docker --addr="192.168.0.71:17510"
+./cfs-cli flashgroup nodeAdd 17 --zone-name=docker --addr="192.168.0.71:17510"
 [FlashGroup]
   ID                  : 17
   Slots               : [1 2 3 4 5 6 7]
@@ -403,9 +346,16 @@ root@8a7166654ffd:/cfs/bin# ./cfs-cli flashgroup nodeAdd 17 --zone-name=docker -
   FlashNodeCount      : 1
 ```
 * RemoveFlashNode 删除flashnode（CLI）
+```go
+./cfs-cli flashgroup nodeRemove 17 --addr="192.168.0.71:17510"
+```
+* Remove 删除group （CLI）
+```go
+./cfs-cli flashgroup remove 17
+```
 * Graph 展示（CLI）
 ```go
-root@8a7166654ffd:/cfs/bin# ./cfs-cli flashgroup graph
+./cfs-cli flashgroup graph
 [Flash Groups]
 SLOT          ID            STATUS                Count     Ref       Proportion                                        
 1             17            Active                3         7         .                                                 
@@ -425,7 +375,7 @@ ZONE            ID            ADDRESS                 Active      Enable      Fl
 ```
 * List 列举（CLI）
 ```go
-root@8a7166654ffd:/cfs/bin# ./cfs-cli flashgroup list 
+./cfs-cli flashgroup list 
 [Flash Groups]
 ID        SLOTS                 STATUS                FlashNodeCount    
 17        7                     Active                3                 
@@ -438,10 +388,62 @@ num:5 slot:5 fg:17 percent:0.00000%
 num:6 slot:6 fg:17 percent:0.00000%
 num:7 slot:7 fg:17 percent:100.00000%
 ```
+FlashNode：
+* Set 设置flashnode enable or not （CLI）
+```go
+./cfs-cli flashnode set 192.168.0.72:17510 true
+set flashnode:192.168.0.72:17510 enable:true success
+```
+* Remove 删除flashnode （CLI）
+* List 列举（CLI）
+```go
+./cfs-cli flashnode list
+[FlashNodes]
+ZONE            ID            ADDRESS                 Active      Enable      FlashGroupID   ReportTime              HitRate     Evicts          Limit     
+docker          1             192.168.0.71:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       
+docker          2             192.168.0.73:17510      Yes         Yes 
+docker          3             192.168.0.72:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       ```
+* Info查看（CLI）
+```go
+./cfs-cli flashnode info 192.168.0.71:17510
+[FlashNode]
+  ID                  : 1
+  ADDRESS             : 192.168.0.71:17510
+  VERSION             : 
+  ZONE                : docker
+  FlashGroupID        : 17
+  ReportTime          : 2024-01-23 17:19:10.337623434 +0800 CST
+  IsActive            : true
+  IsEnable            : true
+```
+* stat  查看缓存状态（CLI）
+```go
+./cfs-cli flashnode httpStat 192.168.0.72:17510
+{
+  "NodeLimit": 512,
+  "VolLimit": null,
+  "CacheStatus": {
+    "max_alloc": 6031013068,
+    "has_alloc": 0,
+    "used": 6701125632,
+    "total": 6701125632,
+    "hit_rate": 1,
+    "evicts": 0,
+    "num": 0,
+    "capacity": 400000,
+    "keys": []
+  }
+}
+```
+* evictVol 剔除某卷缓存 （CLI）
+```go
+./cfs-cli flashnode httpEvict192.168.0.72:17510 test
+```
+
 ### SDK
 **卷启用缓存**
 ```go
-root@88b9850be91a:/cfs/bin# ./cfs-cli volume update ltptest --remoteCacheEnable=true 
+./cfs-cli volume update ltptest --remoteCacheEnable=true 
 Volume configuration changes:
  ……
   remoteCacheEnable          : false -> true
