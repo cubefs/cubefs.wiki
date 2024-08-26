@@ -394,7 +394,6 @@ FlashNode：
 ./cfs-cli flashnode set 192.168.0.72:17510 true
 set flashnode:192.168.0.72:17510 enable:true success
 ```
-* Remove 删除flashnode （CLI）
 * List 列举（CLI）
 ```go
 ./cfs-cli flashnode list
@@ -402,7 +401,8 @@ set flashnode:192.168.0.72:17510 enable:true success
 ZONE            ID            ADDRESS                 Active      Enable      FlashGroupID   ReportTime              HitRate     Evicts          Limit     
 docker          1             192.168.0.71:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       
 docker          2             192.168.0.73:17510      Yes         Yes 
-docker          3             192.168.0.72:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       ```
+docker          3             192.168.0.72:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       
+```
 * Info查看（CLI）
 ```go
 ./cfs-cli flashnode info 192.168.0.71:17510
@@ -437,7 +437,11 @@ docker          3             192.168.0.72:17510      Yes         Yes         17
 ```
 * evictVol 剔除某卷缓存 （CLI）
 ```go
-./cfs-cli flashnode httpEvict192.168.0.72:17510 test
+./cfs-cli flashnode httpEvict 192.168.0.72:17510 test
+```
+* Remove 删除flashnode （CLI）
+```go
+./cfs-cli flashnode remove 192.168.0.72:17510
 ```
 
 ### SDK
