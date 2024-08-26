@@ -307,7 +307,7 @@ func ComputeCacheBlockSlot(volume string, inode, fixedFileOffset uint64) uint32 
 ## 模块细则
 ### FlashNode
 flashnode 启动时会自动注册到master
-`
+```go
 配置文件
 {
   "role": "flashnode",
@@ -327,13 +327,13 @@ flashnode 启动时会自动注册到master
   "memPercent": 0.5,
   "readRps": 512
 }
-`
+```
 **接口**
 * Heartbeat 接master的心跳 （master）
 * CachePrepare 预加载block （SDK）
 * CacheRead 读缓存 （SDK）
 * stat  查看缓存状态（CLI）
-`
+```go
 root@8907f90540b4:/cfs/bin# ./cfs-cli flashnode httpStat 192.168.0.72:17510
 {
   "NodeLimit": 512,
@@ -350,7 +350,7 @@ root@8907f90540b4:/cfs/bin# ./cfs-cli flashnode httpStat 192.168.0.72:17510
     "keys": []
   }
 }
-`
+```
 * evictVol 剔除某卷缓存 （CLI）
 * evictAll 清理缓存
 ### Master
@@ -446,9 +446,11 @@ Volume configuration changes:
   remoteCacheTTL             : 0
   remoteCacheReadTimeoutSec  : 0
 `
+
 **slot的路由更新**
 所有fg的slot按slot值混合排序
-`func (rc *RemoteCache) updateFlashGroups() (err error) {
+`
+func (rc *RemoteCache) updateFlashGroups() (err error) {
 ……
     for _, fg := range fgv.FlashGroups {
 ……
