@@ -265,11 +265,9 @@ FlashNode下线有两种途径：管理员手动下线，Master自动下线。
 
 客户端拉取FGroup试图信息时，master控制具体返回哪些FGroup，可以返回集群内所有的FGroup，也可以返回部分FGroup(比如后期可能要考虑资源隔离，一些FGroup只属于部分volume)
 # 二级缓存加速设计实现
-## 架构图
-![image](https://github.com/user-attachments/assets/2255a023-a988-427d-af2d-6ebfcf99001a)
 ## 缓存对象
-* 如图最上层，二级缓存以某个Volume中一个文件的1M为独立缓存对象，即Block
-* 各Block完全独立，在FlashNode目录中以${volume}/${inode}#${offset}#${version}（version在cubefs中还没用）方式存储
+* 缓存以某个Volume中一个文件的1M为独立缓存对象，即Block
+* 各Block完全独立，在FlashNode目录中以${volume}/${inode}#${offset}#${version}方式存储
 ## 逻辑概念
 **hashing ring**
 * 一个集群（一组Master）组成一个一致性hash环
@@ -387,7 +385,7 @@ root@8a7166654ffd:/cfs/bin# ./cfs-cli flashnode info 192.168.0.71:17510
   IsEnable            : true
 ```
 FlashGroup：
-* Create 创建一个group，带slots（CLI）
+* Create 创建一个group（CLI）
 ```go
 ./cfs-cli flashgroup create
 ```
@@ -454,39 +452,6 @@ Volume configuration changes:
   remoteCacheReadTimeoutSec  : 0
 ```
 
-**slot的路由更新**
-所有fg的slot按slot值混合排序
-```go
-func (rc *RemoteCache) updateFlashGroups() (err error) {
-……
-    for _, fg := range fgv.FlashGroups {
-……
-		sortedHosts := rc.ClassifyHostsByAvgDelay(fg.ID, fg.Hosts)
-
-		flashGroup := NewFlashGroup(fg, sortedHosts)
-		for _, slot := range fg.Slot {
-			slotItem := &SlotItem{
-				slot:       slot,
-				FlashGroup: flashGroup,
-			}
-			newFlashGroups.ReplaceOrInsert(slotItem)
-		}
-	}
-	rc.flashGroups = newFlashGroups
-```
-**zone、region划分**
-```go
-const (
-	SameZoneRank ZoneRankType = iota
-	SameRegionRank
-	CrossRegionRank
-	UnknownZoneRank
-)
-
-按zone region 分组探测flashnode状态
-    sameZoneTimeout   = 400 * time.Microsecond
-    SameRegionTimeout = 2 * time.Millisecond
-```
 ## 使用示例
 ```go
 ./cfs-cli flashnode set 192.168.0.72:17510 true
