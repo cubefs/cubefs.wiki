@@ -300,7 +300,7 @@ func ComputeCacheBlockSlot(volume string, inode, fixedFileOffset uint64) uint32 
 ```
 1. 文件以CACHE_BLOCK_SIZE   = 1 << 20对齐，赋值给字段FixedFileOffset
 2. inode和FixedFileOffset为输入，经过ComputeCacheBlockSlot计算得到slotid
-3. slotid在架构图中的hash环找到对应slot（真是创建的slot）范围，例如hash环中实际由1、200、1000、10000，slotid如果为250，落到200的slotid范围，200的slotid会对应到所属的flashgroup 
+3. slotid在hash环找到对应slot（真实创建的slot）范围，例如hash环中实际有1、200、1000、10000，slotid如果为250，落到200的slotid范围，200的slotid会对应到所属的flashgroup 
 4. flashgroup信息包括了flash node信息，根据就近原则，读取或者写入
 ## 模块细则
 ### FlashNode
@@ -370,7 +370,6 @@ ZONE            ID            ADDRESS                 Active      Enable      Fl
 docker          1             192.168.0.71:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       
 docker          2             192.168.0.73:17510      Yes         Yes 
 docker          3             192.168.0.72:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       ```
-
 * Get 查看（CLI）
 ```go
 root@8a7166654ffd:/cfs/bin# ./cfs-cli flashnode info 192.168.0.71:17510
