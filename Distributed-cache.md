@@ -290,14 +290,16 @@ zone概念用于sdk的就近访问
 ## 物理概念
 flashnode 即Block存储的实际节点；使用tmfs把部分内存挂载为文件系统。
 ## 路由过程
-`func ComputeCacheBlockSlot(volume string, inode, fixedFileOffset uint64) uint32 {
+`
+func ComputeCacheBlockSlot(volume string, inode, fixedFileOffset uint64) uint32 {
 	volLen := len(volume)
 	buf := make([]byte, volLen+16)
 	copy(buf[:volLen], volume)
 	binary.BigEndian.PutUint64(buf[volLen:volLen+8], inode)
 	binary.BigEndian.PutUint64(buf[volLen+8:volLen+16], fixedFileOffset)
 	return fastcrc32.Checksum(buf)
-}`
+}
+`
 1. 文件以CACHE_BLOCK_SIZE   = 1 << 20对齐，赋值给字段FixedFileOffset
 2. inode和FixedFileOffset为输入，经过ComputeCacheBlockSlot计算得到slotid
 3. slotid在架构图中的hash环找到对应slot（真是创建的slot）范围，例如hash环中实际由1、200、1000、10000，slotid如果为250，落到200的slotid范围，200的slotid会对应到所属的flashgroup 
@@ -305,7 +307,8 @@ flashnode 即Block存储的实际节点；使用tmfs把部分内存挂载为文�
 ## 模块细则
 ### FlashNode
 flashnode 启动时会自动注册到master
-`配置文件
+`
+配置文件
 {
   "role": "flashnode",
   "listen": "17510",
@@ -323,13 +326,15 @@ flashnode 启动时会自动注册到master
   "memTotal": 0,
   "memPercent": 0.5,
   "readRps": 512
-}`
+}
+`
 **接口**
 * Heartbeat 接master的心跳 （master）
 * CachePrepare 预加载block （SDK）
 * CacheRead 读缓存 （SDK）
 * stat  查看缓存状态（CLI）
-`root@8907f90540b4:/cfs/bin# ./cfs-cli flashnode httpStat 192.168.0.72:17510
+`
+root@8907f90540b4:/cfs/bin# ./cfs-cli flashnode httpStat 192.168.0.72:17510
 {
   "NodeLimit": 512,
   "VolLimit": null,
@@ -344,7 +349,8 @@ flashnode 启动时会自动注册到master
     "capacity": 400000,
     "keys": []
   }
-}`
+}
+`
 * evictVol 剔除某卷缓存 （CLI）
 * evictAll 清理缓存
 ### Master
@@ -353,19 +359,22 @@ FlashNode：
 * Heartbeat   定时给flashnode发心跳 （FlashNode）
 * Add  flashnode 注册接口 （FlashNode）
 * Set 设置flashnode enable or not （CLI）
-`root@8907f90540b4:/cfs/bin# ./cfs-cli flashnode set 192.168.0.72:17510 true
+`
+root@8907f90540b4:/cfs/bin# ./cfs-cli flashnode set 192.168.0.72:17510 true
 set flashnode:192.168.0.72:17510 enable:true success
 `
 * Remove 删除flashnode （CLI）
 * List 列举（CLI）
-`root@8a7166654ffd:/cfs/bin# ./cfs-cli flashnode list
+`
+root@8a7166654ffd:/cfs/bin# ./cfs-cli flashnode list
 [FlashNodes]
 ZONE            ID            ADDRESS                 Active      Enable      FlashGroupID   ReportTime              HitRate     Evicts          Limit     
 docker          1             192.168.0.71:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       
 docker          2             192.168.0.73:17510      Yes         Yes 
 docker          3             192.168.0.72:17510      Yes         Yes         17             2024-01-23 17:17:58     100.00%     0               512       `
 * Get 查看（CLI）
-`root@8a7166654ffd:/cfs/bin# ./cfs-cli flashnode info 192.168.0.71:17510
+`
+root@8a7166654ffd:/cfs/bin# ./cfs-cli flashnode info 192.168.0.71:17510
 [FlashNode]
   ID                  : 1
   ADDRESS             : 192.168.0.71:17510
@@ -383,7 +392,8 @@ FlashGroup：
 `./cfs-cli flashgroup set 17 true //17 is the flash group id`
 * Remove 删除group （CLI）
 * AddFlashNode 在某个group中添加flashnode（CLI）
-`root@8a7166654ffd:/cfs/bin# ./cfs-cli flashgroup nodeAdd 17 --zone-name=docker --addr="192.168.0.71:17510"
+`
+root@8a7166654ffd:/cfs/bin# ./cfs-cli flashgroup nodeAdd 17 --zone-name=docker --addr="192.168.0.71:17510"
 [FlashGroup]
   ID                  : 17
   Slots               : [1 2 3 4 5 6 7]
