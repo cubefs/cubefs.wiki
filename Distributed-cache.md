@@ -474,6 +474,7 @@ func (rc *RemoteCache) updateFlashGroups() (err error) {
 	rc.flashGroups = newFlashGroups
 ```
 **zone、region划分**
+```go
 const (
 	SameZoneRank ZoneRankType = iota
 	SameRegionRank
@@ -482,9 +483,11 @@ const (
 )
 
 按zone region 分组探测flashnode状态
-	sameZoneTimeout   = 400 * time.Microsecond
-	SameRegionTimeout = 2 * time.Millisecond
+    sameZoneTimeout   = 400 * time.Microsecond
+    SameRegionTimeout = 2 * time.Millisecond
+```
 ## 使用示例
+```go
 ./cfs-cli flashnode set 192.168.0.72:17510 true
 ./cfs-cli flashnode set 192.168.0.71:17510 true
 ./cfs-cli flashnode set 192.168.0.73:17510 true
@@ -504,3 +507,4 @@ const (
 restart 重新注册新的flashnode id
 ./cfs-cli flashnode set 192.168.0.72:17510 true
 ./cfs-cli flashgroup nodeAdd 18 --zone-name=docker --addr="192.168.0.72:17510"
+```
