@@ -111,7 +111,7 @@ Upgrade in the regular manner, no special requirements.
 
 (2) Test the upgrade and rollback of other modules:
 
-- The descriptions in the upgrade and rollback steps, including the "常规 manner, no special requirements" for non-metaNode modules, are expectations. Actual results need to be tested.
+- The descriptions in the upgrade and rollback steps, including the "regular manner, no special requirements" for non-metaNode modules, are expectations. Actual results need to be tested.
 
 (3) Differentiate rollback scenarios based on whether transaction functionality has been enabled:
 
