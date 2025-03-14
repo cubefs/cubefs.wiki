@@ -1,116 +1,121 @@
-# 一、背景
+# 1. Background
 
-这个版本中metaPartition的raft leader向follower发送的同步快照数据格式有变化，从之前的版本升级到V3.3.0版本时要考虑metaNode兼容性，否则metaPartition的raft快照同步会导致问题。
+In this version, the format of the snapshot data sent by the raft leader of the metaPartition to followers has changed. When upgrading from a previous version to V3.3.0, compatibility with metaNode must be considered. Otherwise, issues may arise during the raft snapshot synchronization of metaPartition.
 
-mp raft快照同步格式版本介绍：
+**Introduction to mp raft snapshot synchronization format versions:**
 
-V0：V3.3.0之前的格式
+- **V0**: The format prior to V3.3.0.
+- **V1**: The new format in V3.3.0, which adds transaction-related fields, a cursor field, and a format version field.
 
-V1：V3.3.0的新格式，增加了transaction相关的字段，cursor字段，格式版本号字段
+**Compatibility issues with metaPartition raft snapshot synchronization:**
 
-metaPartition raft快照同步的兼容性问题：
+- When a metaNode before V3.3.0 acts as a follower, it can only receive snapshots in the V0 format. If the leader sends snapshots in the V1 format, the follower will fail to recognize the new fields, resulting in snapshot synchronization failure.
+- When V3.3.0 acts as a follower, the code has already considered compatibility and can receive snapshots in both V0 and V1 formats.
+- When V3.3.0 acts as a leader, the snapshot format can be specified in the configuration file. See details below.
 
-* V3.3.0之前的metaNode作follower时，只能接收V0格式的快照；如果leader按V1格式发送，follower会因为不识别新增字段报错，导致快照同步失败；
-* V3.3.0作为follower时，代码已经考虑了兼容性，同时接收V0和V1格式的快照；
-* V3.3.0作为leader时，可以用配置文件指定用哪个格式发送快照，详见后文；
+| No. | Leader Version/Snapshot Format | Follower Version | Can Follower Receive Snapshot? |
+|:----|:-------------------------------|:------------------|:-------------------------------|
+| 1   | Pre-V3.3.0 / V0                | Pre-V3.3.0        | Yes                            |
+| 2   | Pre-V3.3.0 / V0                | V3.3.0            | Yes                            |
+| 3   | V3.3.0 / V0                    | Pre-V3.3.0        | Yes                            |
+| 4   | V3.3.0 / V1                    | Pre-V3.3.0        | Error, fails                   |
+| 5   | V3.3.0 / V1                    | V3.3.0            | Yes                            |
 
-|序号|leader版本/快照格式|follower版本|follower能否接收快照|
-|:----|:----|:----|:----|
-|1|V3.3.0之前/V0|V3.3.0之前|能|
-|2|V3.3.0之前/V0|V3.3.0|能|
-|3|V3.3.0/V0|V3.3.0之前|能|
-|4|V3.3.0/V1|V3.3.0之前|报错失败|
-|5|V3.3.0/V1|V3.3.0|能|
+Only scenario No. 4 will result in an error. Therefore, the key to the upgrade process is to avoid this situation, i.e., during the coexistence of old and new versions of metaNodes, ensure that the new version leader does not send snapshots in the V1 format.
 
-只有序号4的情况会报错，所以升级步骤的关键就是避免这种情况发生，即在新老版本的
+# 2. Conditions for Applying This Upgrade Guide
 
-metaNode并存期间，不让新版本的leader以V1格式发送快照。
+The following conditions must all be met (AND relationship):
 
-# 二、适用本升级操作说明的条件
+- Current running version: Less than V3.3.0
+- Target upgrade version: V3.3.0, or future versions of V3.3.0 without specific upgrade requirements
+- Transaction functionality has not been enabled (e.g., upgrading to V3.3.0, rolling back, and then upgrading again)
 
-以下各条是AND的关系：
+# 3. Upgrade Steps
 
-* 当前运行版本：小于V3.3.0
-* 要升级的版本：V3.3.0，以及未来V3.3.0的后续版本且没有专门给出升级要求的
-* 没有启用过transacton功能(升级到V3.3.0后回退版本，又再次升级)
-# 三、升级步骤
+Transaction functionality must not be enabled during the upgrade. It can only be enabled after the upgrade is complete.
 
-升级期间不能启用transaction功能，必须升级完成之后才允许启用。
+**(1) Upgrade dataNode:**
 
-**(1)升级dataNode：**
+Upgrade in the常规 manner, no special requirements.
 
-常规方式升级，无特殊要求
+**(2) Upgrade metaNode**
 
-**(2)升级metaNode**
+1. Specify the raft snapshot format version as V0 in the metaNode configuration file, and upgrade all metaNodes one by one:
 
-1、 metaNode配置文件中指定raft快照格式版本为V0，逐个升级所有metaNode：
+   - Modify the configuration file: Add the following line to the metaNode configuration file to specify the raft snapshot format version as V0:
+     ```json
+     "raftSyncSnapFormatVersion": 0,
+     ```
+   - Note: When upgrading through a continuous deployment platform, modify the configuration file via the configuration center.
 
-* 配置文件修改：在metaNode配置文件增加如下一行，指定raft快照格式版本为V0：
-```json
- "raftSyncSnapFormatVersion": 0,
-```
-* 注意：通过持续部署平台升级时，要通过配置中心修改配置文件。
-其他说明：
+   Other notes:
 
-* 这个配置项只影响作为leader时发送快照的格式；V3.3.0在作为follower能同时接收V0和V1格式的快照，不需要进行配置；
-* 指定raft快照格式版本为V0作用是：让新版本的metaNode在担任raft leader时用老的格式发送快照(不发送新增字段)，使得低版本的follower能正常接收快照；
-* 新版本的metaNode代码做了兼容性考虑，担任follower时能正常接收低版本老格式的快照；
-2、metaNode全部升级版本后，在配置文件中指定raft快照格式版本为V1，逐个重启生效:
+   - This configuration item only affects the snapshot format sent when acting as a leader. V3.3.0, when acting as a follower, can receive snapshots in both V0 and V1 formats without any configuration.
+   - Specifying the raft snapshot format version as V0 ensures that the new version metaNode, when acting as a raft leader, sends snapshots in the old format (without sending new fields), allowing lower-version followers to receive snapshots normally.
+   - The new version metaNode code has been designed for compatibility, allowing it to receive snapshots in the old format when acting as a follower.
 
-* 配置文件修改：在metaNode配置文件中，删除 "raftSyncSnapFormatVersion"项，使得raft快照格式版本采用默认值V1；
-* 注意：通过持续部署平台升级时，要通过配置钟鑫修改配置文件。
-其他说明：
+2. After all metaNodes have been upgraded, specify the raft snapshot format version as V1 in the configuration file, and restart each metaNode to apply the changes:
 
-* 这部改配置文件重启，是为了让mp同步快照时采用新格式；
-* 当mp leader重启后采用V1格式发送快照(发送新增字段)，follower尚未重启，V3.3.0作follower时能同时接收V0和V1格式的快照，不需要进行配置；
-全部重启后，metaNode都用新的格式同步mp的raft快照。
+   - Modify the configuration file: Remove the `"raftSyncSnapFormatVersion"` item from the metaNode configuration file, so that the raft snapshot format version defaults to V1.
+   - Note: When upgrading through a continuous deployment platform, modify the configuration file via the configuration center.
 
-**(3)升级master：**
+   Other notes:
 
-常规方式升级，无特殊要求
+   - This step of modifying the configuration file and restarting is to ensure that mp synchronization uses the new format.
+   - When the mp leader restarts and sends snapshots in the V1 format (including new fields), followers that have not yet restarted can still receive snapshots in both V0 and V1 formats, as V3.3.0 followers are designed to handle both formats.
 
-# 四、回退步骤
+After all restarts, metaNodes will use the new format for mp raft snapshot synchronization.
 
-**(1)关闭所有卷的transaction功能**
+**(3) Upgrade master:**
 
-如果符合下述条件，需要对master操作关闭所有卷的transaction功能：
+Upgrade in the常规 manner, no special requirements.
 
-* master升级到了v3.3.0；
-* 有卷的transaction功能处于启用状态；
-不符合条件则跳过本步骤。
+# 4. Rollback Steps
 
-**(2) metaNode回退步骤：**
+**(1) Disable transaction functionality for all volumes**
 
-1、 metaNode配置文件中指定raft快照格式版本为V0，逐个重启所有metaNode：
+If the following conditions are met, you need to disable transaction functionality for all volumes on the master:
 
-* 配置文件修改：在metaNode配置文件增加如下一行，指定raft快照格式版本为V0：
-```json
- "raftSyncSnapFormatVersion": 0,
-```
-* 注意：通过持续部署平台升级时，要确认怎么使配置文件修改生效。
-2、逐个将metaNode替换回老版本
+- The master has been upgraded to V3.3.0.
+- Transaction functionality is enabled for some volumes.
 
-3、修改配置文件，删除 "raftSyncSnapFormatVersion"项
+If these conditions are not met, skip this step.
 
-* 通过持续部署平台升级时，要通过配置钟鑫修改配置文件。
-**(3)其他模块回退步骤：**
+**(2) Rollback metaNode steps:**
 
-常规方式，无特殊要求
+1. Specify the raft snapshot format version as V0 in the metaNode configuration file, and restart all metaNodes one by one:
 
+   - Modify the configuration file: Add the following line to the metaNode configuration file to specify the raft snapshot format version as V0:
+     ```json
+     "raftSyncSnapFormatVersion": 0,
+     ```
+   - Note: When upgrading through a continuous deployment platform, ensure that the configuration file modifications take effect.
 
-# 五、测试说明
+2. Replace each metaNode with the old version one by one.
 
-(1)重点是metaNode的升级步骤；
+3. Modify the configuration file to remove the `"raftSyncSnapFormatVersion"` item.
 
-* 新老版本metaNode并存期间：要求快照同步不报错，没有panic，没有引起业务问题
-* 新版本metaNode修改配置文件用V1格式发送快照期间，部分已重启，另外部分未重启期间：要求快照同步不报错，没有panic，没有引起业务问题
-(2)其他模块的升级也需要测一下：包括升级和回退
+   - When upgrading through a continuous deployment platform, modify the configuration file via the configuration center.
 
-* 升级步骤和回退步骤中的描述，包括非metaNode模块“常规方式，无特殊要求”这种，都是预期，实际效果都需要测试；
-(3)回退场景区分有没有启用过transaction功能：
+**(3) Rollback steps for other modules:**
 
-* transaction功能开启后，持久化的元数据，以及mp的raft快照同步里都会出现新的内容，所以回退场景要区分有没有启用过transaction功能；
-* 回退过程中不仅关注metaNode，还要关注不同模块之间的交互有没有问题；
+Upgrade in the常规 manner, no special requirements.
 
+# 5. Testing Instructions
 
-* 所有服务都是调用这里的配置，改了之后。在持续部署上重新部署 或是重启都会重新拉取新的配置。
+(1) Focus on the metaNode upgrade steps:
+
+- During the coexistence of old and new versions of metaNodes: Ensure that snapshot synchronization does not result in errors, panics, or business issues.
+- During the period when new version metaNodes are configured to send snapshots in the V1 format, and some have restarted while others have not: Ensure that snapshot synchronization does not result in errors, panics, or business issues.
+
+(2) Test the upgrade and rollback of other modules:
+
+- The descriptions in the upgrade and rollback steps, including the "常规 manner, no special requirements" for non-metaNode modules, are expectations. Actual results need to be tested.
+
+(3) Differentiate rollback scenarios based on whether transaction functionality has been enabled:
+
+- After transaction functionality is enabled, new content will appear in the persisted metadata and mp raft snapshot synchronization. Therefore, rollback scenarios should be differentiated based on whether transaction functionality has been enabled.
+- During the rollback process, pay attention not only to metaNodes but also to interactions between different modules to ensure there are no issues.
+
+- All services use the configuration here. After modification, redeploy or restart on the continuous deployment platform to pull the new configuration.
