@@ -69,7 +69,7 @@ After all restarts, metaNodes will use the new format for mp raft snapshot synch
 
 **(3) Upgrade master:**
 
-Upgrade in the常规 manner, no special requirements.
+Upgrade in the regular manner, no special requirements.
 
 # 4. Rollback Steps
 
