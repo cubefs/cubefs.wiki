@@ -100,7 +100,7 @@ If these conditions are not met, skip this step.
 
 **(3) Rollback steps for other modules:**
 
-Upgrade in the常规 manner, no special requirements.
+Upgrade in the regular manner, no special requirements.
 
 # 5. Testing Instructions
 
