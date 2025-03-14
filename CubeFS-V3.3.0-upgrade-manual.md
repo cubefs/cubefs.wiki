@@ -37,7 +37,7 @@ Transaction functionality must not be enabled during the upgrade. It can only be
 
 **(1) Upgrade dataNode:**
 
-Upgrade in the常规 manner, no special requirements.
+Upgrade in the regular manner, no special requirements.
 
 **(2) Upgrade metaNode**
 
