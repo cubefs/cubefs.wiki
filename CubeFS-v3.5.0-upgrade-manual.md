@@ -1,7 +1,5 @@
 # Upgrade To 3.5.0
 
-Please note: Newly created volumes can only be read and written using clients version 3.5.0 or above.
-
 If your version is prior to 3.4.0, you need to refer to the release notes and upgrade to 3.4.0 first.
 
 Since it is necessary to pre-configure the storage media types for files and data nodes in the old cluster, certain steps must be taken to ensure proper setup.
