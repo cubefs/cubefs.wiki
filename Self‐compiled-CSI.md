@@ -15,7 +15,9 @@ go clean -modcache
 sudo make image IMAGE_TAG=3.5.2
 ```
 制作csi镜像需要go1.18以上版本。
+
 4、执行docker images可以查看刚才构建的镜像
+
 5、重命名镜像的标签
 
 ```plain
